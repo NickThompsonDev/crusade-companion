@@ -1,7 +1,7 @@
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, nativeImage } = require("electron");
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, nativeImage, screen } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const Companion = require("./src/Companion");
 const AppUpdates = require("./src/AppUpdates");
@@ -19,6 +19,8 @@ class CompanionApp {
     battlenetKeys: "https://develop.battle.net/access/clients",
     warcraftlogsKeys: "https://forever.warcraftlogs.com/api/clients",
   });
+
+  static WINDOW_SIZE = Object.freeze({ width: 1000, height: 974 });
 
   constructor() {
     this.window = null;
@@ -137,11 +139,21 @@ class CompanionApp {
     return nativeImage.createFromPath(path.join(__dirname, "assets", name));
   }
 
+  /**
+   * @returns {{width: number, height: number}} the default window size, made smaller on screens it doesn't fit
+   */
+  static windowSize() {
+    const area = screen.getPrimaryDisplay().workAreaSize;
+    return {
+      width: Math.min(CompanionApp.WINDOW_SIZE.width, area.width),
+      height: Math.min(CompanionApp.WINDOW_SIZE.height, area.height),
+    };
+  }
+
   createWindow() {
     const hidden = process.argv.includes("--hidden") || this.play;
     this.window = new BrowserWindow({
-      width: 1000,
-      height: 700,
+      ...CompanionApp.windowSize(),
       minWidth: 820,
       minHeight: 560,
       show: !hidden && !this.capturePath,
