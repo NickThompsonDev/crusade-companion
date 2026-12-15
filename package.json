@@ -15,7 +15,7 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "release": "node scripts/release.js"
   },
   "build": {
     "appId": "gg.crusade.companion",

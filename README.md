@@ -28,5 +28,6 @@ npm test
 npm run dist       build the installer into dist\ without publishing
 ```
 
-To release: raise `version` in package.json, then run `npm run release` with a GitHub token in `GH_TOKEN`.
-It builds the installer and publishes it as a GitHub release, and installed copies pick it up on their next check.
+To release: raise `version` in package.json, commit and push, then run `npm run release`. It builds the
+installer and publishes it as a GitHub release through the GitHub CLI (`gh auth login` first), with the last commit's
+message as the notes. Installed copies pick it up on their next check.
