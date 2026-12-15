@@ -51,7 +51,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Crusade Companion",
       "artifactName": "Crusade-Companion-Setup-${version}.${ext}",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "packElevateHelper": false
     },
     "publish": [
       {
