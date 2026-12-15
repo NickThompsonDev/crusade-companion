@@ -66,6 +66,8 @@ nav { display: flex; flex-direction: column; gap: 4px; }
   cursor: pointer;
 }
 
+.nav-item.sub { padding: 7px 12px 7px 28px; font-size: 13px; }
+
 .nav-item:hover { background: var(--panel-2); color: var(--text); }
 
 .nav-item.active { background: var(--panel-2); color: var(--text); box-shadow: inset 3px 0 0 var(--gold); }

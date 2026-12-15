@@ -38,7 +38,7 @@ class WarcraftLogs extends EventEmitter {
    * @returns {string|null} why a sync can't run yet, or null when it can
    */
   blocker() {
-    if (!this.keys.has("warcraftlogs")) return "Add your Warcraft Logs API keys in Settings.";
+    if (!this.keys.has("warcraftlogs")) return "Add your Warcraft Logs API keys on the API Keys page.";
     const folder = this.folder().inspect();
     if (!folder.addonFound) return "Choose your WoW Forever folder in Settings.";
     if (!folder.logsReady) return "Your addon version can't take Warcraft Logs data. Update the addon.";

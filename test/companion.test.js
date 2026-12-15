@@ -37,7 +37,7 @@ test("Warcraft Logs keys and the old script's raiders are taken over", async () 
   assert.equal(snap.keys.warcraftlogs.clientId, "wid");
   assert.equal(companion.logsState.characters[9].name, "RaiderA");
   assert.equal(snap.warcraftLogs.blocker, null);
-  assert.deepEqual(snap.blockers, ["Add your Battle.net API keys in Settings."]);
+  assert.deepEqual(snap.blockers, ["Add your Battle.net API keys on the API Keys page."]);
 });
 
 test("the game starting syncs Warcraft Logs once, not again within 10 minutes", async () => {
@@ -80,7 +80,7 @@ test("without Warcraft Logs keys the game start sends nothing and Settings says 
   companion.gameStarted();
   await companion.warcraftLogs.queue;
   assert.equal(logs.queries.length, 0);
-  assert.ok(companion.snapshot().blockers.includes("Add your Warcraft Logs API keys in Settings."));
+  assert.ok(companion.snapshot().blockers.includes("Add your Warcraft Logs API keys on the API Keys page."));
 });
 
 async function setup({ armory } = {}) {

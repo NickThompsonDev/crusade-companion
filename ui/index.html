@@ -19,6 +19,7 @@
       <button class="nav-item" data-view="overview">Overview</button>
       <button class="nav-item" data-view="reports">Raid reports</button>
       <button class="nav-item" data-view="settings">Settings</button>
+      <button class="nav-item sub" data-view="keys">API Keys</button>
     </nav>
     <button id="latest-blue" class="blue-button">
       <span>Latest Blue Post!</span>
@@ -152,48 +153,6 @@
         <div id="folder-status" class="field-status"></div>
       </article>
 
-      <article class="card">
-        <h2>Battle.net API keys</h2>
-        <p class="muted">Everyone who runs the app uses their own free keys from Blizzard. They're kept on this PC,
-          encrypted for your Windows account.</p>
-        <ol class="steps">
-          <li>Open the Battle.net developer portal and sign in with your Battle.net account.
-            <button class="link" id="open-battlenet">Open develop.battle.net</button></li>
-          <li>Choose <b>Create Client</b>. Any name works. If it asks for a redirect URL, enter
-            <code>http://localhost</code>. For intended use, write "Guild tools".</li>
-          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
-        </ol>
-        <form id="battlenet-form" class="form" autocomplete="off">
-          <label>Client ID<input id="battlenet-id" type="text" spellcheck="false"></label>
-          <label>Client Secret<input id="battlenet-secret" type="password" spellcheck="false"></label>
-          <div class="form-actions">
-            <button type="submit" class="primary" id="battlenet-save">Save and test</button>
-            <span id="battlenet-status" class="field-status"></span>
-          </div>
-        </form>
-      </article>
-
-      <article class="card">
-        <h2>Warcraft Logs API keys</h2>
-        <p class="muted">Also free, from your Warcraft Logs account. They're kept on this PC, encrypted for your Windows
-          account.</p>
-        <ol class="steps">
-          <li>Open the API clients page on the Forever site and sign in.
-            <button class="link" id="open-warcraftlogs">Open forever.warcraftlogs.com</button></li>
-          <li>Choose <b>Create Client</b>. Give it a name that says what it's for, such as "Crusade Companion (guild
-            raid logs)". Enter <code>http://localhost</code> as the redirect URL and leave <b>Public Client</b>
-            unticked.</li>
-          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
-        </ol>
-        <form id="warcraftlogs-form" class="form" autocomplete="off">
-          <label>Client ID<input id="warcraftlogs-id" type="text" spellcheck="false"></label>
-          <label>Client Secret<input id="warcraftlogs-secret" type="password" spellcheck="false"></label>
-          <div class="form-actions">
-            <button type="submit" class="primary" id="warcraftlogs-save">Save and test</button>
-            <span id="warcraftlogs-status" class="field-status"></span>
-          </div>
-        </form>
-      </article>
 
       <article class="card">
         <h2>Syncing</h2>
@@ -235,6 +194,55 @@
           <button id="install-update" class="primary hidden">Restart and update</button>
           <span id="update-status" class="field-status"></span>
         </div>
+      </article>
+    </section>
+
+    <section id="view-keys" class="view hidden">
+      <header class="view-head">
+        <h1>API Keys</h1>
+      </header>
+
+      <article class="card">
+        <h2>Battle.net API keys</h2>
+        <p class="muted">Everyone who runs the app uses their own free keys from Blizzard. They're kept on this PC,
+          encrypted for your Windows account.</p>
+        <ol class="steps">
+          <li>Open the Battle.net developer portal and sign in with your Battle.net account.
+            <button class="link" id="open-battlenet">Open develop.battle.net</button></li>
+          <li>Choose <b>Create Client</b>. Any name works. If it asks for a redirect URL, enter
+            <code>http://localhost</code>. For intended use, write "Guild tools".</li>
+          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
+        </ol>
+        <form id="battlenet-form" class="form" autocomplete="off">
+          <label>Client ID<input id="battlenet-id" type="text" spellcheck="false"></label>
+          <label>Client Secret<input id="battlenet-secret" type="password" spellcheck="false"></label>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="battlenet-save">Save and test</button>
+            <span id="battlenet-status" class="field-status"></span>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Warcraft Logs API keys</h2>
+        <p class="muted">Also free, from your Warcraft Logs account. They're kept on this PC, encrypted for your Windows
+          account.</p>
+        <ol class="steps">
+          <li>Open the API clients page on the Forever site and sign in.
+            <button class="link" id="open-warcraftlogs">Open forever.warcraftlogs.com</button></li>
+          <li>Choose <b>Create Client</b>. Give it a name that says what it's for, such as "Crusade Companion (guild
+            raid logs)". Enter <code>http://localhost</code> as the redirect URL and leave <b>Public Client</b>
+            unticked.</li>
+          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
+        </ol>
+        <form id="warcraftlogs-form" class="form" autocomplete="off">
+          <label>Client ID<input id="warcraftlogs-id" type="text" spellcheck="false"></label>
+          <label>Client Secret<input id="warcraftlogs-secret" type="password" spellcheck="false"></label>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="warcraftlogs-save">Save and test</button>
+            <span id="warcraftlogs-status" class="field-status"></span>
+          </div>
+        </form>
       </article>
     </section>
   </main>

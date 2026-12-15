@@ -500,8 +500,9 @@ class OverviewView {
     const box = Dom.byId("blocker");
     box.classList.toggle("hidden", s.blockers.length === 0);
     if (!s.blockers.length) return;
-    const button = Dom.make("button", "primary", "Open Settings");
-    button.addEventListener("click", () => this.navigation.show("settings"));
+    const view = s.folder.addonFound ? "keys" : "settings";
+    const button = Dom.make("button", "primary", view === "keys" ? "Open API Keys" : "Open Settings");
+    button.addEventListener("click", () => this.navigation.show(view));
     const list = Dom.make("ul", "notice-list");
     list.append(...s.blockers.map(text => Dom.make("li", "", text)));
     box.replaceChildren(list, button);

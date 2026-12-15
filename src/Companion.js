@@ -223,7 +223,7 @@ class Companion extends EventEmitter {
    * @returns {string|null} why an Armory sync can't run yet, or null when it can
    */
   blocker() {
-    if (!this.keys.has("battlenet")) return "Add your Battle.net API keys in Settings.";
+    if (!this.keys.has("battlenet")) return "Add your Battle.net API keys on the API Keys page.";
     if (!this.folder().inspect().addonFound) return "Choose your WoW Forever folder in Settings.";
     return null;
   }
@@ -234,7 +234,7 @@ class Companion extends EventEmitter {
   blockers() {
     const list = [];
     if (!this.folder().inspect().addonFound) list.push("Choose your WoW Forever folder in Settings.");
-    if (!this.keys.has("battlenet")) list.push("Add your Battle.net API keys in Settings.");
+    if (!this.keys.has("battlenet")) list.push("Add your Battle.net API keys on the API Keys page.");
     const logs = this.warcraftLogs.blocker();
     if (logs && !list.includes(logs)) list.push(logs);
     return list;
