@@ -1,0 +1,72 @@
+{
+  "name": "crusade-companion",
+  "productName": "Crusade Companion",
+  "version": "0.2.2",
+  "description": "Brings guild data from Blizzard's Armory, Warcraft Logs and WoW Forever blue posts into the Crusade Guild Hub addon.",
+  "author": "NickThompsonDev",
+  "homepage": "https://github.com/NickThompsonDev/crusade-companion",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NickThompsonDev/crusade-companion.git"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "build": {
+    "appId": "gg.crusade.companion",
+    "productName": "Crusade Companion",
+    "copyright": "Crusade guild",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "ui/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Crusade Companion",
+      "artifactName": "Crusade-Companion-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "NickThompsonDev",
+        "repo": "crusade-companion",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

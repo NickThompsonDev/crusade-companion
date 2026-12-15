@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:">
+  <title>Crusade Companion</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="../assets/crest.png" alt="" class="crest">
+      <div>
+        <div class="brand-name">Crusade Companion</div>
+        <div class="brand-sub">for the Crusade Guild Hub addon</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="reports">Raid reports</button>
+      <button class="nav-item" data-view="settings">Settings</button>
+    </nav>
+    <button id="latest-blue" class="blue-button">
+      <span>Latest Blue Post!</span>
+      <span id="blue-badge" class="badge hidden"></span>
+    </button>
+    <button id="update-ready" class="update-button hidden">
+      <span class="update-title">Update ready</span>
+      <span id="update-ready-text" class="update-text"></span>
+    </button>
+    <div class="sidebar-foot" id="version"></div>
+  </aside>
+
+  <main>
+    <section id="view-overview" class="view">
+      <header class="view-head">
+        <h1>Overview</h1>
+      </header>
+      <div id="blocker" class="notice hidden"></div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Blizzard Armory</h2>
+            <p class="muted">Every guild member's professions and recipes, for the addon's Crafters page.</p>
+          </div>
+          <button id="sync-armory" class="primary">Sync now</button>
+        </div>
+        <div id="armory-status" class="status-line"></div>
+        <div id="armory-progress" class="progress hidden"><div class="progress-bar"></div></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-value" id="stat-members">-</div><div class="stat-label">Guild members</div></div>
+          <div class="stat"><div class="stat-value" id="stat-crafters">-</div><div class="stat-label">With professions</div></div>
+          <div class="stat"><div class="stat-value" id="stat-updated">-</div><div class="stat-label">Updated last sync</div></div>
+          <div class="stat"><div class="stat-value" id="stat-next">-</div><div class="stat-label">Next sync</div></div>
+        </div>
+        <div id="addon-delivery" class="delivery"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Warcraft Logs</h2>
+            <p class="muted">The guild's raid reports, for each team's raid log: kills, wipes, attendance, and loot seen
+              on players.</p>
+          </div>
+          <button id="sync-logs" class="primary">Sync now</button>
+        </div>
+        <div id="logs-status" class="status-line"></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-value" id="stat-reports">-</div><div class="stat-label">Raid reports</div></div>
+          <div class="stat"><div class="stat-value" id="stat-kills">-</div><div class="stat-label">Boss kills</div></div>
+          <div class="stat"><div class="stat-value" id="stat-loot">-</div><div class="stat-label">Items seen</div></div>
+          <div class="stat"><div class="stat-value" id="stat-points">-</div><div class="stat-label">API points this hour</div></div>
+        </div>
+        <div id="game-line" class="game-line"></div>
+        <div id="logs-delivery" class="delivery"></div>
+      </article>
+
+      <article class="card hidden" id="unmatched-card">
+        <h2>New recipes</h2>
+        <p class="muted">Guildmates know these, but the addon's recipe list doesn't have them yet. They're sent to the
+          addon anyway, with the item they make and their reagents from Blizzard, so the addon can add them.</p>
+        <table class="table">
+          <thead><tr><th>Profession</th><th>Recipe</th><th>Note</th><th class="num">Characters</th></tr></thead>
+          <tbody id="unmatched-rows"></tbody>
+        </table>
+      </article>
+
+      <article class="card">
+        <h2>Activity</h2>
+        <ol id="log" class="log"></ol>
+      </article>
+    </section>
+
+    <section id="view-reports" class="view hidden">
+      <header class="view-head">
+        <h1>Raid reports</h1>
+      </header>
+
+      <article class="card">
+        <h2>Add a report</h2>
+        <p class="muted">Paste a report link someone shared, such as https://forever.warcraftlogs.com/reports/AbC123xyz.
+          The app keeps it for later syncs, so a raid the searches miss still reaches the addon.</p>
+        <form id="add-report-form" class="inline-form" autocomplete="off">
+          <input id="report-link" type="text" spellcheck="false" placeholder="Report link or code">
+          <button type="submit" class="primary" id="add-report">Add</button>
+        </form>
+        <div id="add-report-status" class="field-status"></div>
+      </article>
+
+      <article class="card">
+        <h2>Reports sent to the addon</h2>
+        <p class="muted" id="reports-note"></p>
+        <table class="table reports">
+          <thead><tr><th>Date</th><th>Raid</th><th>Report</th><th>Uploaded by</th><th class="num">Pulls</th>
+            <th class="num">Kills</th><th class="num">Items seen</th></tr></thead>
+          <tbody id="report-rows"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <section id="view-blue" class="view hidden">
+      <header class="view-head">
+        <h1>Blue posts</h1>
+      </header>
+      <div class="blue-layout">
+        <aside class="card blue-list">
+          <h2>WoW Forever</h2>
+          <p class="muted" id="blue-note"></p>
+          <p class="muted" id="blue-delivery"></p>
+          <ol id="blue-rows" class="blue-rows"></ol>
+        </aside>
+        <article class="card blue-reader" id="blue-reader"></article>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view hidden">
+      <header class="view-head">
+        <h1>Settings</h1>
+      </header>
+
+      <article class="card">
+        <h2>WoW Forever folder</h2>
+        <p class="muted">Where the game is installed. The app reads the addon's recipe list from here, writes the
+          Armory data, raid reports and blue posts into the addon's Data folder, and reads the game's combat log for boss
+          kills.</p>
+        <div class="folder-row">
+          <div class="folder-path" id="folder-path"></div>
+          <button id="browse-folder">Browse</button>
+        </div>
+        <div id="folder-status" class="field-status"></div>
+      </article>
+
+      <article class="card">
+        <h2>Battle.net API keys</h2>
+        <p class="muted">Everyone who runs the app uses their own free keys from Blizzard. They're kept on this PC,
+          encrypted for your Windows account.</p>
+        <ol class="steps">
+          <li>Open the Battle.net developer portal and sign in with your Battle.net account.
+            <button class="link" id="open-battlenet">Open develop.battle.net</button></li>
+          <li>Choose <b>Create Client</b>. Any name works. If it asks for a redirect URL, enter
+            <code>http://localhost</code>. For intended use, write "Guild tools".</li>
+          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
+        </ol>
+        <form id="battlenet-form" class="form" autocomplete="off">
+          <label>Client ID<input id="battlenet-id" type="text" spellcheck="false"></label>
+          <label>Client Secret<input id="battlenet-secret" type="password" spellcheck="false"></label>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="battlenet-save">Save and test</button>
+            <span id="battlenet-status" class="field-status"></span>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Warcraft Logs API keys</h2>
+        <p class="muted">Also free, from your Warcraft Logs account. They're kept on this PC, encrypted for your Windows
+          account.</p>
+        <ol class="steps">
+          <li>Open the API clients page on the Forever site and sign in.
+            <button class="link" id="open-warcraftlogs">Open forever.warcraftlogs.com</button></li>
+          <li>Choose <b>Create Client</b>. Give it a name that says what it's for, such as "Crusade Companion (guild
+            raid logs)". Enter <code>http://localhost</code> as the redirect URL and leave <b>Public Client</b>
+            unticked.</li>
+          <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
+        </ol>
+        <form id="warcraftlogs-form" class="form" autocomplete="off">
+          <label>Client ID<input id="warcraftlogs-id" type="text" spellcheck="false"></label>
+          <label>Client Secret<input id="warcraftlogs-secret" type="password" spellcheck="false"></label>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="warcraftlogs-save">Save and test</button>
+            <span id="warcraftlogs-status" class="field-status"></span>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Syncing</h2>
+        <label class="row-label">Sync the Armory automatically
+          <select id="auto-sync">
+            <option value="0">Off</option>
+            <option value="3">Every 3 hours</option>
+            <option value="6">Every 6 hours</option>
+            <option value="12">Every 12 hours</option>
+            <option value="24">Once a day</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="watch-game"> Watch WoW Forever: sync Warcraft Logs when the game
+          starts, and look up each boss kill's logs</label>
+        <label class="row-label indented">Look up a kill's logs
+          <select id="kill-grace">
+            <option value="2">2 minutes after the kill</option>
+            <option value="5">5 minutes after the kill</option>
+            <option value="10">10 minutes after the kill</option>
+            <option value="15">15 minutes after the kill</option>
+          </select>
+        </label>
+        <p class="muted indented">The wait gives the raid time to hand out loot. Boss kills are read from the game's combat
+          log, which the addon writes in raids when "Record raids to the combat log" is on in its Settings.</p>
+        <label class="check"><input type="checkbox" id="notify-kills"> Tell me when a kill's logs are in</label>
+        <label class="check"><input type="checkbox" id="blue-to-addon"> Send WoW Forever blue posts to the addon, which
+          shows "New Blue Post!" in game at your next login or /reload</label>
+        <label class="check"><input type="checkbox" id="keep-in-tray"> Keep running in the tray when the window is
+          closed</label>
+        <label class="check"><input type="checkbox" id="start-with-windows"> Start with Windows (in the tray)</label>
+      </article>
+
+      <article class="card">
+        <h2>Updates</h2>
+        <p class="muted">The app checks GitHub for a new version every few hours and downloads it in the background. The
+          new version installs the next time you restart the app or quit it from the tray.</p>
+        <div class="form-actions">
+          <button id="check-updates">Check now</button>
+          <button id="install-update" class="primary hidden">Restart and update</button>
+          <span id="update-status" class="field-status"></span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="blue-popup" class="popup hidden" role="dialog" aria-modal="true" aria-labelledby="blue-popup-title">
+    <div class="popup-box">
+      <div class="popup-kicker">New Blue Post!</div>
+      <h2 id="blue-popup-title"></h2>
+      <div id="blue-popup-meta" class="blue-meta"></div>
+      <p id="blue-popup-excerpt" class="popup-excerpt"></p>
+      <div class="popup-actions">
+        <button id="blue-popup-later">Later</button>
+        <button id="blue-popup-view" class="primary">View now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
