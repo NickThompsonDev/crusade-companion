@@ -191,7 +191,6 @@ class BluePostsView {
     badge.textContent = b.unread > 9 ? "9+" : String(b.unread);
     badge.classList.toggle("hidden", b.unread === 0);
     Dom.byId("blue-note").textContent = this.note(b);
-    Dom.byId("blue-delivery").textContent = BluePostsView.delivery(b.delivery);
     this.renderList();
     const wanted = this.selected || b.latestId;
     if (wanted && wanted !== this.shown) this.show(wanted);
@@ -203,16 +202,6 @@ class BluePostsView {
     const checked = `Checked ${Format.when(b.lastCheck.at)}.`;
     if (!b.lastCheck.ok) return `The last check failed (${b.lastCheck.error}). ${checked}`;
     return `${b.posts.length} recent posts by Blizzard in the WoW Forever forums. ${checked}`;
-  }
-
-  static delivery(d) {
-    if (!d) return "";
-    if (d.reason === "written" || d.reason === "unchanged") {
-      return `In the addon since ${Format.when(d.at * 1000)}. It shows new ones at your next login or /reload.`;
-    }
-    if (d.reason === "missing") return "Your addon version can't take blue posts yet. They'll be sent once it's updated.";
-    if (d.reason === "off") return "Not sent to the addon (turned off in Settings).";
-    return `Couldn't send them to the addon: ${d.error}`;
   }
 
   renderList() {
@@ -632,7 +621,6 @@ class SettingsView {
     Dom.byId("watch-game").addEventListener("change", e => update({ watchGame: e.target.checked }));
     Dom.byId("kill-grace").addEventListener("change", e => update({ killGraceMinutes: Number(e.target.value) }));
     Dom.byId("notify-kills").addEventListener("change", e => update({ notifyKills: e.target.checked }));
-    Dom.byId("blue-to-addon").addEventListener("change", e => update({ blueToAddon: e.target.checked }));
     Dom.byId("keep-in-tray").addEventListener("change", e => update({ keepInTray: e.target.checked }));
     Dom.byId("start-with-windows").addEventListener("change", e => update({ startWithWindows: e.target.checked }));
   }
@@ -650,7 +638,6 @@ class SettingsView {
     Dom.byId("kill-grace").value = String(s.settings.killGraceMinutes);
     Dom.byId("kill-grace").disabled = !s.settings.watchGame;
     Dom.byId("notify-kills").checked = s.settings.notifyKills;
-    Dom.byId("blue-to-addon").checked = s.settings.blueToAddon;
     Dom.byId("keep-in-tray").checked = s.settings.keepInTray;
     Dom.byId("start-with-windows").checked = s.settings.startWithWindows;
   }

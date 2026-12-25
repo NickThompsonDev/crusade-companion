@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const Companion = require("../src/Companion");
+const Settings = require("../src/Settings");
+const AddonBlueCleanup = require("../src/blueposts/AddonBlueCleanup");
 const WowFolder = require("../src/WowFolder");
 const { tempDir, fakeWow, fakeCipher, FakeBlizzard, rosterMember, professionsBody, recipeId, recipeBody,
   FakeWarcraftLogs, rawReport, raiderNames, FakeForum } = require("./helpers");
@@ -174,56 +176,111 @@ test("a folder outside any WoW Forever install is refused", async () => {
   assert.equal(companion.updateSettings({ wowFolder: tempDir() }).ok, false);
 });
 
-const BLUE_STUB = "local _, CG = ...\nCG.BluePostsData = { v = 1, taken = 0, posts = {}, contexts = {} }\n";
+const OLD_POSTS = "-- Crusade Guild Hub: WoW Forever blue posts, written by Crusade Companion.\nlocal _, CG = ...\n" +
+  "CG.BluePostsData = {\n  v = 1,\n  taken = 1766000000,\n  posts = { { id = 1 } },\n}\n";
+const LISTED = ["Data\\Recipes.lua", "Data\\BluePosts.lua", "Modules\\BluePosts.lua"];
 
-function setupBlue({ blue = BLUE_STUB } = {}) {
+/**
+ * An addon an older app wrote blue posts into: BluePosts.lua with posts, two pictures (one in the app's list), and
+ * the app's picture list in its own folder.
+ */
+function setupOldBlue({ toc = LISTED, dataDir = tempDir(), extra = [] } = {}) {
   const forum = new FakeForum();
-  const forever = fakeWow(tempDir(), { blue });
+  const forever = fakeWow(tempDir(), { blue: OLD_POSTS, toc });
+  const folder = new WowFolder(forever);
+  fs.mkdirSync(folder.bluePicturesDir);
+  fs.writeFileSync(path.join(folder.bluePicturesDir, "0123456789ab.tga"), "tga");
+  fs.writeFileSync(path.join(folder.bluePicturesDir, "ba9876543210.tga"), "tga");
+  extra.forEach(name => fs.writeFileSync(path.join(folder.bluePicturesDir, name), "theirs"));
+  fs.writeFileSync(path.join(dataDir, "blue-pictures.json"),
+    JSON.stringify({ pictures: { "0123456789ab": { url: "https://cdn.example/a.png", w: 1, h: 1, tw: 1, th: 1 } } }));
+  const make = () => {
+    const companion = new Companion({ dataDir, cipher: fakeCipher(), fetchImpl: forum.fetch,
+      gameRunning: async () => false });
+    companion.settings.update({ wowFolder: forever });
+    return companion;
+  };
+  return { forum, forever, folder, dataDir, make };
+}
+
+test("blue posts stay in the app and nothing is written into the addon", async () => {
+  const forum = new FakeForum();
+  const forever = fakeWow(tempDir());
+  const folder = new WowFolder(forever);
   const companion = new Companion({ dataDir: tempDir(), cipher: fakeCipher(), fetchImpl: forum.fetch,
     gameRunning: async () => false });
   companion.settings.update({ wowFolder: forever });
-  return { forum, companion, file: new WowFolder(forever).bluePostsFile };
-}
-
-test("blue posts go into the addon's file, and a new one is marked unseen there", async () => {
-  const { forum, companion, file } = setupBlue();
   forum.add(1);
   await companion.bluePosts.check();
-  await companion.blueDelivering;
-  assert.match(fs.readFileSync(file, "utf8"), /id = 1, topic = 1001, n = 1, at = \d+, seen = true,/);
-
   forum.add(2, { title: "WoW Forever Hotfixes" });
   await companion.bluePosts.check();
-  await companion.blueDelivering;
 
-  const lua = fs.readFileSync(file, "utf8");
-  assert.match(lua, /id = 2, topic = 1002, n = 1, at = \d+, seen = false,/);
-  assert.match(lua, /title = "WoW Forever Hotfixes"/);
-  assert.equal(companion.log.recent().at(-1).text,
-    "Sent the new blue post to the addon. It shows it at your next login or /reload.");
-  assert.equal(companion.snapshot().bluePosts.delivery.reason, "written");
-
-  companion.bluePosts.markRead(2);
-  await companion.blueDelivering;
-  assert.match(fs.readFileSync(file, "utf8"), /id = 2, topic = 1002, n = 1, at = \d+, seen = true,/);
+  const blue = companion.snapshot().bluePosts;
+  assert.deepEqual(blue.posts.map(post => post.id), [2, 1]);
+  assert.equal(blue.unread, 1);
+  assert.equal("delivery" in blue, false);
+  assert.equal("blueToAddon" in companion.snapshot().settings, false);
+  assert.equal(fs.existsSync(folder.bluePostsFile), false);
+  assert.equal(fs.existsSync(folder.bluePicturesDir), false);
 });
 
-test("an addon without BluePosts.lua is left alone, and turning it off stops sending", async () => {
-  const { forum, companion, file } = setupBlue({ blue: null });
-  forum.add(1);
-  await companion.bluePosts.check();
-  await companion.blueDelivering;
-  forum.add(2);
-  await companion.bluePosts.check();
-  await companion.blueDelivering;
-  assert.equal(fs.existsSync(file), false);
-  assert.match(companion.log.recent().at(-1).text, /can't take blue posts yet/);
+test("while the .toc lists BluePosts.lua, it is emptied and the pictures go, checked again at each start",
+  async () => {
+    const old = setupOldBlue({ extra: ["notes.txt"] });
+    const armory = fs.readFileSync(old.folder.armoryFile, "utf8");
+    const companion = old.make();
 
-  const other = setupBlue();
-  other.companion.updateSettings({ blueToAddon: false });
-  other.forum.add(1);
-  await other.companion.bluePosts.check();
-  await other.companion.blueDelivering;
-  assert.equal(fs.readFileSync(other.file, "utf8"), BLUE_STUB);
-  assert.equal(other.companion.snapshot().bluePosts.delivery.reason, "off");
+    assert.equal(companion.cleanUpAddonBluePosts(), "waiting");
+    assert.equal(fs.readFileSync(old.folder.bluePostsFile, "utf8"), AddonBlueCleanup.STUB);
+    assert.deepEqual(fs.readdirSync(old.folder.bluePicturesDir), ["notes.txt"], "files the app didn't make stay");
+    assert.equal(fs.readFileSync(old.folder.armoryFile, "utf8"), armory);
+    assert.match(companion.log.recent().at(-1).text, /Took the blue posts out of the addon/);
+    assert.equal(fs.existsSync(path.join(old.dataDir, "blue-pictures.json")), true);
+
+    const restarted = old.make();
+    assert.equal(restarted.cleanUpAddonBluePosts(), "waiting");
+    assert.equal(fs.readFileSync(old.folder.bluePostsFile, "utf8"), AddonBlueCleanup.STUB);
+    assert.equal(restarted.log.recent().some(entry => /Took the blue posts/.test(entry.text)), false,
+      "nothing to say when it was already emptied");
+  });
+
+test("once the .toc stops listing BluePosts.lua, the file is deleted and the cleanup is remembered", async () => {
+  const old = setupOldBlue();
+  assert.equal(old.make().cleanUpAddonBluePosts(), "waiting");
+
+  fs.writeFileSync(old.folder.tocFile,
+    "## Title: Crusade\n## Version: 0.28.0\nData\\Recipes.lua\nModules\\BluePosts.lua\n");
+  assert.equal(old.make().cleanUpAddonBluePosts(), "done");
+  assert.equal(fs.existsSync(old.folder.bluePostsFile), false);
+  assert.equal(fs.existsSync(old.folder.bluePicturesDir), false, "the emptied picture folder goes too");
+  assert.equal(fs.existsSync(path.join(old.dataDir, "blue-pictures.json")), false);
+  assert.equal(fs.existsSync(old.folder.armoryFile), true);
+  assert.equal(fs.existsSync(old.folder.recipesFile), true);
+  assert.equal(fs.existsSync(old.folder.warcraftLogsFile), true);
+
+  fs.writeFileSync(old.folder.bluePostsFile, AddonBlueCleanup.STUB);
+  assert.equal(old.make().cleanUpAddonBluePosts(), "done");
+  assert.equal(fs.existsSync(old.folder.bluePostsFile), true,
+    "after it's done, the addon folder isn't touched again");
+});
+
+test("an addon that never listed BluePosts.lua is cleaned at once, and a missing addon is tried again later",
+  async () => {
+    const old = setupOldBlue({ toc: ["Data\\Recipes.lua"] });
+    const companion = old.make();
+    assert.equal(companion.cleanUpAddonBluePosts(), "done");
+    assert.equal(fs.existsSync(old.folder.bluePostsFile), false);
+    assert.equal(fs.existsSync(old.folder.bluePicturesDir), false);
+
+    const lost = new Companion({ dataDir: tempDir(), cipher: fakeCipher(), gameRunning: async () => false });
+    assert.equal(lost.cleanUpAddonBluePosts(), "no-addon");
+    assert.equal(lost.blueCleanup.done(), false);
+  });
+
+test("a setting this version dropped is forgotten", () => {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ blueToAddon: false, autoSyncHours: 12 }));
+  const settings = new Settings(path.join(dir, "settings.json"));
+  assert.equal(settings.get("autoSyncHours"), 12);
+  assert.equal("blueToAddon" in settings.all(), false);
 });

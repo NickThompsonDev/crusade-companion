@@ -1,6 +1,5 @@
 const { EventEmitter } = require("events");
 const BlueTracker = require("./BlueTracker");
-const ForumText = require("./ForumText");
 const JsonStore = require("../JsonStore");
 
 /**
@@ -13,9 +12,11 @@ class BluePosts extends EventEmitter {
   static CHECK_MS = 15 * 60 * 1000;
   static CATEGORY_REFRESH_MS = 24 * 60 * 60 * 1000;
   static KEEP = 50;
-  static ADDON_KEEP = 20;
   static EXCERPT = 280;
   static FALLBACK_CATEGORIES = Object.freeze([346, 347, 352]);
+  static ENTITIES = Object.freeze({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", hellip: "…",
+    rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", bull: "•", middot: "·", times: "×",
+    copy: "©", reg: "®", trade: "™", deg: "°" });
 
   /**
    * @param {object} options
@@ -173,7 +174,18 @@ class BluePosts extends EventEmitter {
    */
   static plain(html) {
     const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ");
-    return ForumText.decode(text).replace(/\s+/g, " ").trim();
+    return BluePosts.decode(text).replace(/\s+/g, " ").trim();
+  }
+
+  /**
+   * @param {string} text
+   * @returns {string} the text with HTML entities replaced
+   */
+  static decode(text) {
+    return text
+      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+      .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+      .replace(/&([a-z]+);/gi, (whole, name) => BluePosts.ENTITIES[name.toLowerCase()] ?? whole);
   }
 
   /**
@@ -203,14 +215,6 @@ class BluePosts extends EventEmitter {
   summary(post) {
     const { cooked, context, ...rest } = post;
     return { ...rest, unread: !this.state.read.includes(post.id) };
-  }
-
-  /**
-   * @returns {object[]} the latest posts with their full text and whether they've been read here, for the addon
-   */
-  forAddon() {
-    const latest = this.state.posts.slice(0, BluePosts.ADDON_KEEP);
-    return latest.map(post => ({ ...post, seen: this.state.read.includes(post.id) }));
   }
 
   /**

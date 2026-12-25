@@ -14,7 +14,6 @@ class Settings {
     watchGame: true,
     killGraceMinutes: 5,
     notifyKills: true,
-    blueToAddon: true,
     keepInTray: true,
     startWithWindows: false,
   });
@@ -24,7 +23,15 @@ class Settings {
    */
   constructor(file) {
     this.store = new JsonStore(file, () => ({}));
-    this.values = { ...Settings.DEFAULTS, ...this.store.load() };
+    this.values = { ...Settings.DEFAULTS, ...Settings.known(this.store.load()) };
+  }
+
+  /**
+   * @param {object} saved
+   * @returns {object} the saved settings this version still has, so ones it dropped (such as blueToAddon) are forgotten
+   */
+  static known(saved) {
+    return Object.fromEntries(Object.entries(saved).filter(([key]) => key in Settings.DEFAULTS));
   }
 
   /**

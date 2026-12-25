@@ -33,10 +33,16 @@ class WowFolder {
     return path.join(this.addonDir, "Data", "WarcraftLogs.lua");
   }
 
+  /**
+   * @returns {string} the blue posts file versions before 0.2.4 wrote, now only cleaned up (see AddonBlueCleanup)
+   */
   get bluePostsFile() {
     return path.join(this.addonDir, "Data", "BluePosts.lua");
   }
 
+  /**
+   * @returns {string} the folder of blue post pictures versions before 0.2.4 made, now only cleaned up
+   */
   get bluePicturesDir() {
     return path.join(this.addonDir, "Data", "BluePosts");
   }

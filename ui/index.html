@@ -129,7 +129,6 @@
         <aside class="card blue-list">
           <h2>WoW Forever</h2>
           <p class="muted" id="blue-note"></p>
-          <p class="muted" id="blue-delivery"></p>
           <ol id="blue-rows" class="blue-rows"></ol>
         </aside>
         <article class="card blue-reader" id="blue-reader"></article>
@@ -144,7 +143,7 @@
       <article class="card">
         <h2>WoW Forever folder</h2>
         <p class="muted">Where the game is installed. The app reads the addon's recipe list from here, writes the
-          Armory data, raid reports and blue posts into the addon's Data folder, and reads the game's combat log for boss
+          Armory data and raid reports into the addon's Data folder, and reads the game's combat log for boss
           kills.</p>
         <div class="folder-row">
           <div class="folder-path" id="folder-path"></div>
@@ -178,8 +177,6 @@
         <p class="muted indented">The wait gives the raid time to hand out loot. Boss kills are read from the game's combat
           log, which the addon writes in raids when "Record raids to the combat log" is on in its Settings.</p>
         <label class="check"><input type="checkbox" id="notify-kills"> Tell me when a kill's logs are in</label>
-        <label class="check"><input type="checkbox" id="blue-to-addon"> Send WoW Forever blue posts to the addon, which
-          shows "New Blue Post!" in game at your next login or /reload</label>
         <label class="check"><input type="checkbox" id="keep-in-tray"> Keep running in the tray when the window is
           closed</label>
         <label class="check"><input type="checkbox" id="start-with-windows"> Start with Windows (in the tray)</label>

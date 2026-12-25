@@ -5,7 +5,6 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, nat
 const { autoUpdater } = require("electron-updater");
 const Companion = require("./src/Companion");
 const AppUpdates = require("./src/AppUpdates");
-const PictureDecoder = require("./src/blueposts/PictureDecoder");
 const ReportLink = require("./src/warcraftlogs/ReportLink");
 
 /**
@@ -63,7 +62,6 @@ class CompanionApp {
       dataDir: app.getPath("userData"),
       cipher: CompanionApp.cipher(),
       prefillDir: path.join(os.homedir(), ".crusade"),
-      pictureDecoder: new PictureDecoder(nativeImage),
       version: app.getVersion(),
     });
     this.updates = new AppUpdates({ updater: autoUpdater, installed: app.isPackaged, version: app.getVersion(),
@@ -91,8 +89,7 @@ class CompanionApp {
   }
 
   /**
-   * New blue posts: a popup in the window when it's open. In game, the addon announces them itself at the next login
-   * or /reload (the Companion writes them into its Data folder), so there's no Windows notification.
+   * New blue posts: a popup in the window when it's open. They stay in the app, so there's no Windows notification.
    *
    * @param {object[]} posts newest first
    */

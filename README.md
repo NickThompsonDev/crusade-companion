@@ -4,7 +4,10 @@ A Windows app for the Crusade guild on WoW Forever. It feeds the Crusade Guild H
 
 - guild and recipe data from Blizzard's Armory
 - raid reports and loot from Warcraft Logs, looked up a few minutes after each boss kill
-- WoW Forever blue posts, which the addon shows as "New Blue Post!" in game
+
+It also shows WoW Forever blue posts in the app itself (**Latest Blue Post!**), with a "New Blue Post!" popup when
+one arrives. Blue posts stay in the app; it doesn't write them into the addon. Versions before 0.2.4 did, so the app
+takes those posts and their pictures back out of the addon's Data folder once.
 
 ## Install
 

@@ -32,17 +32,19 @@ function tempDir() {
 
 /**
  * @param {string} root a folder to build a fake _forever_ install in
- * @param {{armory?: string|null, logs?: string|null, blue?: string|null}} [options] the Armory.lua, WarcraftLogs.lua
- *   and BluePosts.lua to ship, or null for an addon without one (BluePosts.lua isn't shipped unless given)
+ * @param {{armory?: string|null, logs?: string|null, blue?: string|null, toc?: string[]}} [options] the Armory.lua,
+ *   WarcraftLogs.lua and BluePosts.lua to ship, or null for an addon without one (BluePosts.lua isn't shipped unless
+ *   given), and the files its .toc lists
  * @returns {string} the _forever_ folder
  */
 function fakeWow(root, { armory = "local _, CG = ...\nCG.ArmoryData = nil\n",
-  logs = "local _, CG = ...\nCG.WarcraftLogsData = { taken = 0, reports = {} }\n", blue = null } = {}) {
+  logs = "local _, CG = ...\nCG.WarcraftLogsData = { taken = 0, reports = {} }\n", blue = null, toc = [] } = {}) {
   const forever = path.join(root, "World of Warcraft", "_forever_");
   const addon = path.join(forever, "Interface", "AddOns", "CrusadeGuildAddon");
   fs.mkdirSync(path.join(addon, "Data"), { recursive: true });
   fs.writeFileSync(path.join(addon, "Data", "Recipes.lua"), RECIPES_LUA);
-  fs.writeFileSync(path.join(addon, "CrusadeGuildAddon.toc"), "## Title: Crusade\n## Version: 0.12.1\n");
+  const tocLines = ["## Title: Crusade", "## Version: 0.12.1", ...toc, ""];
+  fs.writeFileSync(path.join(addon, "CrusadeGuildAddon.toc"), tocLines.join("\n"));
   if (armory !== null) fs.writeFileSync(path.join(addon, "Data", "Armory.lua"), armory);
   if (logs !== null) fs.writeFileSync(path.join(addon, "Data", "WarcraftLogs.lua"), logs);
   if (blue !== null) fs.writeFileSync(path.join(addon, "Data", "BluePosts.lua"), blue);

@@ -11,9 +11,8 @@ const RecipeDetails = require("./RecipeDetails");
 const Settings = require("./Settings");
 const WowFolder = require("./WowFolder");
 const AfterKill = require("./game/AfterKill");
-const BluePictures = require("./blueposts/BluePictures");
+const AddonBlueCleanup = require("./blueposts/AddonBlueCleanup");
 const BluePosts = require("./blueposts/BluePosts");
-const BluePostsFile = require("./blueposts/BluePostsFile");
 const GameLauncher = require("./game/GameLauncher");
 const GameProcess = require("./game/GameProcess");
 const GameWatcher = require("./game/GameWatcher");
@@ -26,7 +25,7 @@ const { WarcraftLogsClient } = require("./warcraftlogs/WarcraftLogsClient");
 
 /**
  * The app without its window: settings, keys, the Armory and Warcraft Logs syncs and when they run, the watch on the
- * game, and WoW Forever's blue posts (shown here and sent to the addon). The Electron shell (main.js) shows its
+ * game, and WoW Forever's blue posts (shown here only). The Electron shell (main.js) shows its
  * snapshot and passes on the person's clicks. It emits "changed" whenever the snapshot changes, "kill-found" when a boss kill's logs are in, and
  * "blue-posts" when blue posts new to the app arrive.
  */
@@ -46,12 +45,10 @@ class Companion extends EventEmitter {
    *   warcraftlogs.json) and the old wcl-sync.js state to take over
    * @param {typeof fetch} [options.fetchImpl]
    * @param {() => Promise<boolean>} [options.gameRunning]
-   * @param {import("./blueposts/PictureDecoder")|null} [options.pictureDecoder] reads blue post pictures for the
-   *   addon; without one the addon shows their captions
    * @param {string} [options.version]
    */
   constructor({ dataDir, cipher, prefillDir = null, fetchImpl = fetch,
-    gameRunning = () => GameProcess.running(GameProcess.GAME), pictureDecoder = null, version = "0.0.0" }) {
+    gameRunning = () => GameProcess.running(GameProcess.GAME), version = "0.0.0" }) {
     super();
     this.version = version;
     this.fetchImpl = fetchImpl;
@@ -73,10 +70,8 @@ class Companion extends EventEmitter {
       grace: () => this.settings.get("killGraceMinutes") * 60 * 1000 });
     this.launcher = new GameLauncher({ folder: () => this.folder(), log: this.log });
     this.bluePosts = new BluePosts({ file: path.join(dataDir, "blue-posts.json"), log: this.log, fetchImpl });
-    this.bluePictures = new BluePictures({ file: path.join(dataDir, "blue-pictures.json"), decoder: pictureDecoder,
-      log: this.log, fetchImpl });
-    this.blueDelivery = null;
-    this.blueDelivering = Promise.resolve();
+    this.blueCleanup = new AddonBlueCleanup({ file: path.join(dataDir, "addon-cleanup.json"),
+      pictures: path.join(dataDir, "blue-pictures.json"), log: this.log });
     this.listen();
   }
 
@@ -90,14 +85,8 @@ class Companion extends EventEmitter {
       this.afterKill.add(kill);
       this.changedSoon();
     });
-    this.bluePosts.on("changed", () => {
-      this.deliverBluePosts();
-      this.changedSoon();
-    });
-    this.bluePosts.on("new-posts", posts => {
-      this.blueDelivering.then(() => this.reportBluePosts(posts));
-      this.emit("blue-posts", posts);
-    });
+    this.bluePosts.on("changed", () => this.changedSoon());
+    this.bluePosts.on("new-posts", posts => this.emit("blue-posts", posts));
   }
 
   /**
@@ -117,59 +106,24 @@ class Companion extends EventEmitter {
     await this.prefillKeys();
     this.adoptOldLogs();
     this.findWowFolder();
+    this.cleanUpAddonBluePosts();
     this.timer = setInterval(() => this.syncIfDue(), Companion.TICK_MS);
     setTimeout(() => this.syncIfDue(), Companion.FIRST_SYNC_DELAY_MS);
     if (this.settings.get("watchGame")) this.watcher.start();
-    this.deliverBluePosts();
     this.bluePosts.start();
   }
 
   /**
-   * Writes the latest blue posts into the addon's Data/BluePosts.lua, which the addon reads at login or /reload and
-   * announces with its "New Blue Post!" popup, and their pictures into Data/BluePosts as textures. Deliveries run one
-   * at a time, in order. The file is rewritten only when a post arrives or is read here, or a picture changes.
+   * Takes out of the addon the blue posts and pictures older versions of the app wrote there (see AddonBlueCleanup).
    *
-   * @returns {Promise<void>} when this delivery is done
+   * @returns {string|null} the cleanup's outcome, or null when it failed (it's tried again at the next start)
    */
-  deliverBluePosts() {
-    this.blueDelivering = this.blueDelivering.then(() => this.writeBluePosts());
-    return this.blueDelivering;
-  }
-
-  async writeBluePosts() {
-    if (!this.settings.get("blueToAddon")) {
-      this.blueDelivery = { reason: "off", at: null };
-      return;
-    }
-    const folder = this.folder();
-    const file = folder.inspect().addonFound ? new BluePostsFile(folder.bluePostsFile) : null;
-    if (!file || !file.exists()) {
-      this.blueDelivery = { reason: "missing", at: null };
-      return;
-    }
+  cleanUpAddonBluePosts() {
     try {
-      const posts = this.bluePosts.forAddon();
-      const pictures = await this.bluePictures.sync(folder.bluePicturesDir, BluePostsFile.pictureUrls(posts));
-      this.blueDelivery = file.write({ posts, pictures });
-      this.changedSoon();
+      return this.blueCleanup.run(this.folder());
     } catch (error) {
-      if (!this.blueDelivery || this.blueDelivery.reason !== "failed") {
-        this.log.warn(`Couldn't send the blue posts to the addon: ${error.message}`);
-      }
-      this.blueDelivery = { reason: "failed", at: null, error: error.message };
-    }
-  }
-
-  /**
-   * @param {object[]} posts new blue posts, already in the addon's file when it takes them
-   */
-  reportBluePosts(posts) {
-    const reason = this.blueDelivery && this.blueDelivery.reason;
-    const which = posts.length === 1 ? "the new blue post" : `${posts.length} new blue posts`;
-    const them = posts.length === 1 ? "it" : "them";
-    if (reason === "written") this.log.info(`Sent ${which} to the addon. It shows ${them} at your next login or /reload.`);
-    if (reason === "missing") {
-      this.log.warn("Your addon version can't take blue posts yet. They'll be sent once the addon is updated.");
+      this.log.warn(`Couldn't take the old blue posts out of the addon: ${error.message}`);
+      return null;
     }
   }
 
@@ -457,7 +411,7 @@ class Companion extends EventEmitter {
     }
     this.settings.update(change);
     if ("watchGame" in change) this.watchGame(Boolean(change.watchGame));
-    if ("wowFolder" in change || "blueToAddon" in change) this.deliverBluePosts();
+    if ("wowFolder" in change) this.cleanUpAddonBluePosts();
     this.changed();
     return { ok: true };
   }
@@ -496,7 +450,7 @@ class Companion extends EventEmitter {
         ...this.warcraftLogs.snapshot(),
         game: { ...this.watcher.snapshot(), pending: this.afterKill.pending() },
       },
-      bluePosts: { ...this.bluePosts.snapshot(), delivery: this.blueDelivery },
+      bluePosts: this.bluePosts.snapshot(),
       log: this.log.recent().slice(-100),
     };
   }

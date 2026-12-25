@@ -2,7 +2,7 @@
   "name": "crusade-companion",
   "productName": "Crusade Companion",
   "version": "0.2.4",
-  "description": "Brings guild data from Blizzard's Armory, Warcraft Logs and WoW Forever blue posts into the Crusade Guild Hub addon.",
+  "description": "Brings guild data from Blizzard's Armory and Warcraft Logs into the Crusade Guild Hub addon, and shows WoW Forever blue posts.",
   "author": "NickThompsonDev",
   "homepage": "https://github.com/NickThompsonDev/crusade-companion",
   "repository": {
